@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AL1-SoLEXS Monitor — Aditya-L1 Soft X-ray Quicklook</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-title">
+      <h1>AL1-SoLEXS Monitor</h1>
+      <span class="nav-subtitle">Aditya-L1 SoLEXS Level-1 Lightcurves (2–22 keV) &amp; GTI Browser</span>
+    </div>
+    <nav class="nav-links">
+      <button class="nav-tab active" data-tab="plot">Lightcurves</button>
+      <button class="nav-tab" data-tab="coverage">GTI Coverage</button>
+      <button class="nav-tab" data-tab="about">Data &amp; Credits</button>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div id="statusBanner" class="status-msg hidden"></div>
+
+    <!-- Shared DD-MM-YYYY Calendar Popover -->
+    <div id="calPopover" class="cal-popover hidden"></div>
+
+    <!-- TAB 1: LIGHTCURVES -->
+    <section id="view-plot">
+      <div class="toolbar-panel">
+        <!-- Row 1: Date & Time Window -->
+        <div class="toolbar-row">
+          <div class="ctrl">
+            <span class="ctrl-label">Date (UTC):</span>
+            <button id="prevDayBtn" title="Older observation">&lt;</button>
+            <input type="text" id="datePicker" class="date-input" placeholder="DD-MM-YYYY" maxlength="10" title="Type DD-MM-YYYY (or DDMMYYYY) or click calendar" />
+            <button id="dateCalBtn" class="cal-btn" title="Open DD-MM-YYYY calendar">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/>
+              </svg>
+            </button>
+            <button id="nextDayBtn" title="Newer observation">&gt;</button>
+          </div>
+
+          <div class="ctrl">
+            <span class="ctrl-label">Span:</span>
+            <select id="spanSelect">
+              <option value="1">1 day</option>
+              <option value="3">3 days</option>
+              <option value="7">7 days</option>
+            </select>
+          </div>
+
+          <div class="ctrl">
+            <span class="ctrl-label">Window (UTC):</span>
+            <input type="text" id="startUtInput" class="dt-input" placeholder="DD-MM-YYYY HH:MM" title="Start UTC (DD-MM-YYYY HH:MM or HH:MM)" />
+            <button id="startCalBtn" class="cal-btn" title="Pick start date">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/>
+              </svg>
+            </button>
+            <span>&ndash;</span>
+            <input type="text" id="endUtInput" class="dt-input" placeholder="DD-MM-YYYY HH:MM" title="End UTC (DD-MM-YYYY HH:MM or HH:MM)" />
+            <button id="endCalBtn" class="cal-btn" title="Pick end date">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/>
+              </svg>
+            </button>
+            <button id="applyRangeBtn">Go</button>
+          </div>
+        </div>
+
+        <!-- Row 2: Plot Options & Export -->
+        <div class="toolbar-row">
+          <div class="ctrl">
+            <span class="ctrl-label">Detector:</span>
+            <select id="detSelect">
+              <option value="SDD2">SDD2</option>
+              <option value="SDD1">SDD1</option>
+            </select>
+          </div>
+
+          <div class="ctrl">
+            <span class="ctrl-label">Rebin:</span>
+            <select id="cadenceSelect">
+              <option value="1m" selected>1 min</option>
+              <option value="30s">30 s</option>
+              <option value="10s">10 s</option>
+              <option value="1s">1 s (raw)</option>
+            </select>
+          </div>
+
+          <div class="ctrl">
+            <span class="ctrl-label">Y-Axis:</span>
+            <select id="scaleSelect">
+              <option value="log">Log</option>
+              <option value="linear">Linear</option>
+            </select>
+          </div>
+
+          <label class="chk-label" title="Highlight intervals outside Good Time Intervals (GTI)">
+            <input type="checkbox" id="toggleGti" checked />
+            <span class="gti-key"></span>
+            Out-of-GTI
+          </label>
+
+          <label class="chk-label" title="Show GOES XRS 1-minute flux (NOAA NCEI / SWPC)">
+            <input type="checkbox" id="toggleGoes" checked />
+            GOES XRS
+          </label>
+
+          <label class="chk-label" title="Show vertical lines and class labels at detected GOES flare peaks">
+            <input type="checkbox" id="toggleFlareMarkers" checked />
+            Flare Peaks
+          </label>
+
+          <div class="toolbar-right">
+            <button id="resetZoomBtn">Reset Zoom</button>
+            <button id="shareUrlBtn">Copy Link</button>
+            <button id="exportCsvBtn">CSV</button>
+            <button id="exportPngBtn" class="btn-action">PNG</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="plot-frame">
+        <div id="plotContainer"></div>
+      </div>
+
+      <div class="meta-strip" id="metaStrip">
+        <span id="metaSummary">Loading...</span>
+        <span id="metaLinks"></span>
+      </div>
+
+      <!-- Inline GOES Flares detected for the plotted date(s) -->
+      <div class="flares-box" id="inlineFlaresBox">
+        <div class="flares-box-head">
+          <span id="inlineFlaresTitle">GOES Flares Detected (0)</span>
+          <span style="font-weight:400;font-size:12px;color:#6c757d;">
+            Detected from GOES XRS-B (1–8 &Aring;, &ge;C1.0) &mdash; click Zoom to inspect flare window
+          </span>
+        </div>
+        <div id="inlineFlaresBody" style="overflow-x:auto;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GTI COVERAGE -->
+    <section id="view-coverage" class="hidden">
+      <div class="section-head">
+        <h2>GTI Coverage by Year &amp; Month</h2>
+        <div class="legend-inline">
+          <span><span class="leg-box" style="background:#d1e7dd;border-color:#a3cfbb;"></span>&ge;99.9% (Full)</span>
+          <span><span class="leg-box" style="background:#cff4fc;border-color:#9eeaf9;"></span>90–99.9%</span>
+          <span><span class="leg-box" style="background:#fff3cd;border-color:#ffe69c;"></span>50–90%</span>
+          <span><span class="leg-box" style="background:#f8d7da;border-color:#f1aeb5;"></span>&lt;50%</span>
+          <span><span class="leg-box" style="background:#e9ecef;border-color:#ced4da;"></span>No file on ISSDC</span>
+        </div>
+      </div>
+
+      <div class="year-bar" id="coverageYearBar"></div>
+
+      <div id="calendarGrid" class="calendar-grid"></div>
+
+      <div class="section-head">
+        <h2 id="monthTableTitle">Select a month above to view daily GTI details</h2>
+        <span style="font-size:12px;color:#6c757d;">Click a month card to list its days &middot; Click a date to select &middot; Double-click date or click Plot to open lightcurve</span>
+      </div>
+
+      <div class="table-wrap">
+        <table id="catalogTable">
+          <thead>
+            <tr>
+              <th data-sort="date">Date (DD-MM-YYYY)</th>
+              <th data-sort="gti_pct">GTI %</th>
+              <th data-sort="sdd2_exposure_s">Observed in SDD2</th>
+              <th data-sort="sdd1_exposure_s">Observed in SDD1</th>
+              <th data-sort="gti_intervals">GTI Intervals</th>
+              <th data-sort="out_gti_samples">Out-of-GTI (s)</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATA & CREDITS -->
+    <section id="view-about" class="hidden">
+      <div class="about-box">
+        <h2>Data Sources, Acknowledgments &amp; Credits</h2>
+
+        <h3>1. Mission &amp; Instrument Acknowledgment (SoLEXS / Aditya-L1)</h3>
+        <p>
+          This portal provides quicklook visualizations of Level-1 data from the
+          <strong>Solar Low Energy X-ray Spectrometer (SoLEXS)</strong> on board the
+          <strong>Aditya-L1</strong> mission of the <strong>Indian Space Research Organisation (ISRO)</strong>.
+          SoLEXS was designed and developed at the <strong>U R Rao Satellite Centre (URSC)</strong>, Bengaluru,
+          with data archived and distributed by the <strong>Indian Space Science Data Centre (ISSDC)</strong>.
+        </p>
+        <p style="background:#f8f9fa;border-left:3px solid #2c5282;padding:8px 12px;font-size:13px;">
+          <strong>Suggested Acknowledgment for Publications:</strong><br />
+          &ldquo;We acknowledge the use of data from the Solar Low Energy X-ray Spectrometer (SoLEXS) on board the Aditya-L1 mission of the Indian Space Research Organisation (ISRO), developed by the U R Rao Satellite Centre (URSC) and archived at the Indian Space Science Data Centre (ISSDC).&rdquo;
+        </p>
+
+        <h3>2. Official Science Data Access (PRADAN Portal)</h3>
+        <p>
+          Raw and calibrated FITS data products, calibration files (CALDB), and user manuals are distributed exclusively through ISRO&rsquo;s official <strong>PRADAN</strong> portal at ISSDC.
+          <strong>User registration and login on PRADAN are required</strong> to browse and download official FITS files.
+        </p>
+        <ul>
+          <li><strong>ISSDC PRADAN (Aditya-L1 Archive — Registration Required):</strong> <a href="https://pradan.issdc.gov.in/al1" target="_blank" rel="noopener">pradan.issdc.gov.in/al1</a></li>
+          <li><strong>ISSDC Aditya-L1 Information Page:</strong> <a href="https://www.issdc.gov.in/adityal1.html" target="_blank" rel="noopener">issdc.gov.in/adityal1.html</a></li>
+        </ul>
+
+        <h3>3. Instrument Reference Publications</h3>
+        <ul>
+          <li>K. Sankarasubramanian, A. R. Sarwade, M. Bug, et al., <em>&ldquo;Solar Low Energy X-ray Spectrometer (SoLEXS) on Board Aditya-L1 Mission&rdquo;</em> (Payload overview).</li>
+          <li>M. Bug, K. Sankarasubramanian, A. R. Sarwade, et al., <em>&ldquo;Solar Low-Energy X-ray Spectrometer onboard Aditya-L1 mission: design and qualification&rdquo;</em>, <em>J. Astron. Telesc. Instrum. Syst. (JATIS)</em>.</li>
+          <li>A. R. Sarwade, A. Kushwaha, M. C. Ramadevi, M. Bug, K. Lakshmipathaiah, S. Verma, V. Sharan, &amp; K. Sankarasubramanian, <em>&ldquo;Solar Low Energy X-ray Spectrometer on board Aditya-L1: Ground Calibration and In-flight Performance&rdquo;</em>, <em>JATIS</em> / <a href="https://arxiv.org/abs/2509.26292" target="_blank" rel="noopener">arXiv:2509.26292</a>.</li>
+        </ul>
+
+        <h3>4. GOES XRS Context Data</h3>
+        <ul>
+          <li><strong>Historical Level-2 Science Data (1-min):</strong> NOAA National Centers for Environmental Information (NCEI) GOES-R EXIS/XRS Archive (<a href="https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/" target="_blank" rel="noopener">data.ngdc.noaa.gov</a>, GOES-18 / GOES-19 / GOES-16).</li>
+          <li><strong>Near-Real-Time Feed (last 7 days):</strong> NOAA Space Weather Prediction Center (<a href="https://services.swpc.noaa.gov/json/goes/primary/xrays-7-day.json" target="_blank" rel="noopener">SWPC XRS JSON</a>).</li>
+        </ul>
+
+        <h3>5. Quicklook Disclaimer</h3>
+        <p>
+          Plots show <strong>uncalibrated Level-1 count rates (counts/s, 2–22 keV)</strong> filtered by Good Time Intervals (GTI).
+          Out-of-GTI intervals are shaded in red so telemetry gaps or off-pointing periods are not mistaken for solar dips.
+          For spectral fitting, physical flux calibration, and science-quality FITS products, please register and download the official files from ISSDC PRADAN.
+        </p>
+
+        <h3>6. About This Tool</h3>
+        <p>
+          <strong>Developed &amp; Maintained by:</strong> <span id="portalAuthor">Prakhar Singh</span><br />
+          <span style="font-size:12.5px;color:#6c757d;">
+            A personal quicklook portal for browsing Aditya-L1 SoLEXS Level-1 lightcurves, GTI coverage, and
+            GOES XRS observations. This is an unofficial personal project and is not affiliated with or
+            endorsed by ISRO, ISSDC, URSC, or ARIES; all official science data and FITS files remain hosted at ISSDC PRADAN.
+          </span>
+        </p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Quicklook Level-1 counts/s (uncalibrated). Credit: ISRO / ISSDC / URSC SoLEXS &amp; NOAA NCEI/SWPC GOES XRS.</span>
+      <span id="footerMeta">Loading...</span>
+    </footer>
+  </main>
+</body>
+</html>
